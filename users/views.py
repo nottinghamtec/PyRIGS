@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.contrib.auth import get_user_model
 from django.urls import reverse_lazy
+from django.utils.html import escape
 from django.views import generic
 from django.views.decorators.csrf import csrf_exempt
 
@@ -40,7 +41,7 @@ class ProfileDetail(generic.DetailView):
 
     def get_context_data(self, **kwargs):
         context = super(ProfileDetail, self).get_context_data(**kwargs)
-        context["page_title"] = f"Profile: {self.object}"
+        context["page_title"] = f"Profile: {escape(self.object)}"
         context["completed_levels"] = self.object.level_qualifications.all().select_related("level")
         return context
 
