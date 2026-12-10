@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from pytest_django.asserts import assertFormError, assertContains, assertNotContains
 
+from RIGS.templatetags.filters import nice_errors
 from training import models
 from reversion.models import Version, Revision
 
@@ -279,6 +280,46 @@ def test_haulage_supervisor_can_pass_out_without_supervisor_flag(client, trainee
     assert models.TrainingItemQualification.objects.filter(
         trainee=admin_user.pk, item=item, depth=models.TrainingItemQualification.PASSED_OUT
     ).exists()
+
+
+def test_haulage_supervisor_can_log_lower_levels(client, trainee, supervisor, admin_user):
+    item = _haulage_setup(trainee, supervisor)
+    assert not item.technician_can_train
+    tech = models.Trainee.objects.get(pk=trainee.pk)
+    models.TrainingItemQualification.objects.create(
+        item=item,
+        depth=models.TrainingItemQualification.PASSED_OUT,
+        trainee=tech,
+        supervisor=models.Trainee.objects.get(pk=supervisor.pk),
+        date=datetime.date.today(),
+    )
+    for depth, _ in models.TrainingItemQualification.CHOICES:
+        assert tech.can_deliver_training(item, depth)
+    client.force_login(trainee)
+    data = {
+        "trainees": [admin_user.pk],
+        "items_0": [item.pk],
+        "supervisor": trainee.pk,
+        "date": datetime.date.today().strftime("%Y-%m-%d"),
+    }
+    assert client.post(reverse("session_log"), data).status_code == 302
+    assert models.TrainingItemQualification.objects.filter(
+        trainee=admin_user.pk, item=item, depth=models.TrainingItemQualification.STARTED
+    ).exists()
+
+
+def test_session_log_errors_name_the_depth(client, trainee, supervisor, admin_user):
+    item = _haulage_setup(trainee, supervisor)
+    client.force_login(trainee)
+    data = {
+        "trainees": [admin_user.pk],
+        "items_1": [item.pk],
+        "supervisor": trainee.pk,
+        "date": datetime.date.today().strftime("%Y-%m-%d"),
+    }
+    response = client.post(reverse("session_log"), data)
+    assert response.status_code == 200
+    assert list(nice_errors(response.context["form"]).keys()) == ["Training Complete"]
 
 
 def test_technician_level_does_not_allow_pass_out(trainee, supervisor):

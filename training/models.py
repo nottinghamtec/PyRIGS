@@ -71,18 +71,20 @@ class Trainee(Profile, RevisionMixin):
         - Supervisors may deliver anything.
         - Passing out requires holding a Supervisor level set on the item's category (e.g. Haulage Supervisor)
           and being passed out in the item oneself.
-        - Started/Complete require the item to be technician trainable and the person to be passed out in it
-          themselves, and to hold the category's level, or to be a technician if the category has none."""
+        - Anyone who may pass people out in an item may also record Started/Complete in it.
+        - Otherwise, Started/Complete require the item to be technician trainable and the person to be passed out in
+          it themselves, and to hold the category's level, or to be a technician if the category has none."""
         if self.is_supervisor:
             return True
         training_level = item.category.training_level
-        if depth == TrainingItemQualification.PASSED_OUT:
-            return (
-                training_level is not None
-                and training_level.level == TrainingLevel.SUPERVISOR
-                and self.confirmed_levels.filter(level=training_level).exists()
-                and self.is_user_qualified_in(item, TrainingItemQualification.PASSED_OUT)
-            )
+        can_pass_out = (
+            training_level is not None
+            and training_level.level == TrainingLevel.SUPERVISOR
+            and self.confirmed_levels.filter(level=training_level).exists()
+            and self.is_user_qualified_in(item, TrainingItemQualification.PASSED_OUT)
+        )
+        if depth == TrainingItemQualification.PASSED_OUT or can_pass_out:
+            return can_pass_out
         if not item.technician_can_train:
             return False
         if training_level is None:

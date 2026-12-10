@@ -57,9 +57,13 @@ class RequirementForm(forms.ModelForm):
 
 class SessionLogForm(forms.Form):
     trainees = forms.ModelMultipleChoiceField(models.Trainee.objects.all())
-    items_0 = forms.ModelMultipleChoiceField(models.TrainingItem.objects.all(), required=False)
-    items_1 = forms.ModelMultipleChoiceField(models.TrainingItem.objects.all(), required=False)
-    items_2 = forms.ModelMultipleChoiceField(models.TrainingItem.objects.all(), required=False)
+    items_0 = forms.ModelMultipleChoiceField(
+        models.TrainingItem.objects.all(), required=False, label="Training Started"
+    )
+    items_1 = forms.ModelMultipleChoiceField(
+        models.TrainingItem.objects.all(), required=False, label="Training Complete"
+    )
+    items_2 = forms.ModelMultipleChoiceField(models.TrainingItem.objects.all(), required=False, label="Passed Out")
     supervisor = forms.ModelChoiceField(models.Trainee.objects.all())
     date = forms.DateField(initial=datetime.date.today)
     notes = forms.CharField(required=False, widget=forms.Textarea)
