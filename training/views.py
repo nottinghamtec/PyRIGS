@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse_lazy
 from django.views import generic
 from django.utils import timezone
+from django.utils.html import escape
 from django.db import transaction
 from django.db.models import Q, Count, Prefetch
 from django.db.utils import IntegrityError
@@ -57,7 +58,7 @@ def deactivated_response(request, trainee):
     return render(
         request,
         "trainee_deactivated.html",
-        {"object": trainee, "page_title": f"{trainee.get_full_name()}'s Training Record"},
+        {"object": trainee, "page_title": f"{escape(trainee.get_full_name())}'s Training Record"},
     )
 
 
@@ -80,7 +81,7 @@ class TraineeDetail(views.ProfileDetail):
         if self.request.user.pk == self.object.pk:
             context["page_title"] = "Your Training Record"
         else:
-            context["page_title"] = f"{self.object.get_full_name()}'s Training Record"
+            context["page_title"] = f"{escape(self.object.get_full_name())}'s Training Record"
         context["started_levels"] = self.object.started_levels()
         context["completed_levels"] = self.object.level_qualifications.all()
         context["categories"] = models.TrainingCategory.objects.all().prefetch_related("items")
@@ -263,7 +264,7 @@ class EditQualification(generic.UpdateView, ModalURLMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["depths"] = models.TrainingItemQualification.CHOICES
-        context["page_title"] = f"Edit Qualification <em>{self.object}</em> for {self.object.trainee}"
+        context["page_title"] = f"Edit Qualification <em>{self.object}</em> for {escape(self.object.trainee)}"
         get_related(context["form"], context)
         return context
 
